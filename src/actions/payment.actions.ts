@@ -20,6 +20,7 @@ export interface ActionState<T = unknown> {
   data?: T;
   error?: string;
   fieldErrors?: Record<string, string[]>;
+  sessionExpired?: boolean;
 }
 
 /**
@@ -40,6 +41,15 @@ export async function createRechargeAction(
       return {
         success: false,
         fieldErrors: error.response.data.errors,
+      };
+    }
+
+    // 401 aqui significa que o refresh também falhou: a sessão acabou.
+    if (error.response?.status === 401) {
+      return {
+        success: false,
+        sessionExpired: true,
+        error: 'Sua sessão expirou. Entre novamente para gerar a recarga.',
       };
     }
 
