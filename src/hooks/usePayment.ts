@@ -16,6 +16,7 @@ import {
 import type { RechargeRequest, RechargeResponse } from '@/types/payment';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store/authStore';
+import { buildLoginRedirectPath, clearClientSession } from '@/lib/auth/client';
 
 export function usePayment() {
   const [isLoading, setIsLoading] = useState(false);
@@ -57,6 +58,12 @@ export function usePayment() {
       }
 
       toast.error(result.error || 'Erro ao criar recarga');
+
+      if (result.sessionExpired) {
+        await clearClientSession();
+        window.location.replace(buildLoginRedirectPath(window.location.pathname));
+      }
+
       return { success: false, error: result.error };
     } catch (error) {
       toast.error('Erro inesperado ao criar recarga');
