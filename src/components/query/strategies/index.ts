@@ -96,9 +96,6 @@ export const STRATEGIES: Record<string, React.ComponentType<QueryStrategyProps>>
   'RAIO_X_BACEN_PLUS_PF': RaioXBacenPlusStrategy,
   'RAIO_X_BACEN_PLUS_PJ': RaioXBacenPlusStrategy,
   'COMPLETA_PLUS_BVS_ACOES_CADIN_SCR': CompletaPlusCadinScrStrategy,
-  // Legados (substituídos pelo código único): mantidos para abrir o histórico.
-  'COMPLETA_PLUS_BVS_ACOES_CADIN_SCR_CPF': CompletaPlusCadinScrStrategy,
-  'COMPLETA_PLUS_BVS_ACOES_CADIN_SCR_CNPJ': CompletaPlusCadinScrStrategy,
   'DADOS_CPF': DadosCpfStrategy,
   'DADOS_CNPJ': DadosCnpjStrategy,
 };
