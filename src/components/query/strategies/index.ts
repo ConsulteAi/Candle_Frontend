@@ -27,6 +27,7 @@ import { RaioXCreditoRatingScrStrategy } from './RaioXCreditoRatingScrStrategy';
 import { ProtestoNacionalPlusStrategy } from './ProtestoNacionalPlusStrategy';
 import { CadinStrategy } from './CadinStrategy';
 import { CadinRealtimeStrategy } from './CadinRealtimeStrategy';
+import { CompletaPlusCadinScrStrategy } from './CompletaPlusCadinScrStrategy';
 import { ProtestoDetalhadoSpStrategy } from './ProtestoDetalhadoSpStrategy';
 import { CommercialAnalysisPfStrategy } from './CommercialAnalysisPfStrategy';
 import { CommercialAnalysisPjStrategy } from './CommercialAnalysisPjStrategy';
@@ -94,6 +95,8 @@ export const STRATEGIES: Record<string, React.ComponentType<QueryStrategyProps>>
   'RAIO_X_PRO_PJ': RaioXProStrategy,
   'RAIO_X_BACEN_PLUS_PF': RaioXBacenPlusStrategy,
   'RAIO_X_BACEN_PLUS_PJ': RaioXBacenPlusStrategy,
+  'COMPLETA_PLUS_BVS_ACOES_CADIN_SCR_CPF': CompletaPlusCadinScrStrategy,
+  'COMPLETA_PLUS_BVS_ACOES_CADIN_SCR_CNPJ': CompletaPlusCadinScrStrategy,
   'DADOS_CPF': DadosCpfStrategy,
   'DADOS_CNPJ': DadosCnpjStrategy,
 };
@@ -131,6 +134,7 @@ export * from './RaioXCreditoRatingScrStrategy';
 export * from './ProtestoNacionalPlusStrategy';
 export * from './CadinStrategy';
 export * from './CadinRealtimeStrategy';
+export * from './CompletaPlusCadinScrStrategy';
 export * from './ProtestoDetalhadoSpStrategy';
 export * from './CommercialAnalysisPfStrategy';
 export * from './CommercialAnalysisPjStrategy';
