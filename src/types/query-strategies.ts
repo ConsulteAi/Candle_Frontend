@@ -1248,3 +1248,15 @@ export interface DadosCnpjResult {
   simplesNacional?: DadosCnpjSimplesNacional;
   partners: DadosCnpjPartner[];
 }
+
+// Completa Plus + CADIN + SCR (CPF/CNPJ): topo = SCR Bacen (slot primario);
+// Completa Plus e CADIN Realtime entram inteiros nas suas chaves.
+export interface CompletaPlusCadinScrResult extends ScrBacenResult {
+  completaPlus?: (CompletaPlusCpfResult | CompletaPlusCnpjResult) & {
+    available?: boolean;
+  };
+  completaPlusUnavailable?: boolean;
+  cadinRealtime?: CadinRealtimeResult & { available?: boolean };
+  cadinRealtimeUnavailable?: boolean;
+  isPartial?: boolean;
+}
