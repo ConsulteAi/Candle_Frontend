@@ -13,12 +13,15 @@ import type {
   QueryHistoryEntry,
 } from '@/types/credit';
 
+const SESSION_EXPIRED_MESSAGE = 'Sua sessão expirou. Entre novamente para continuar.';
+
 // Estado de retorno genérico
 export interface ActionState<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
   fieldErrors?: Record<string, string[]>;
+  sessionExpired?: boolean;
 }
 
 /**
@@ -40,6 +43,11 @@ export async function assessCreditCpfAction(
       data: result,
     };
   } catch (error: any) {
+    // 401 aqui significa que o refresh também falhou: a sessão acabou.
+    if (error.response?.status === 401) {
+      return { success: false, sessionExpired: true, error: SESSION_EXPIRED_MESSAGE };
+    }
+
     // Saldo insuficiente
     if (error.response?.status === 402) {
       return {
@@ -83,6 +91,11 @@ export async function assessPremiumAction(
     };
   } catch (error: any) {
 
+    // 401 aqui significa que o refresh também falhou: a sessão acabou.
+    if (error.response?.status === 401) {
+      return { success: false, sessionExpired: true, error: SESSION_EXPIRED_MESSAGE };
+    }
+
     if (error.response?.status === 402) {
       return {
         success: false,
@@ -124,6 +137,11 @@ export async function assessCorporateAction(
     };
   } catch (error: any) {
 
+    // 401 aqui significa que o refresh também falhou: a sessão acabou.
+    if (error.response?.status === 401) {
+      return { success: false, sessionExpired: true, error: SESSION_EXPIRED_MESSAGE };
+    }
+
     if (error.response?.status === 402) {
       return {
         success: false,
@@ -164,6 +182,11 @@ export async function createQueryAction(
       data: result,
     };
   } catch (error: any) {
+
+    // 401 aqui significa que o refresh também falhou: a sessão acabou.
+    if (error.response?.status === 401) {
+      return { success: false, sessionExpired: true, error: SESSION_EXPIRED_MESSAGE };
+    }
 
     if (error.response?.status === 402) {
       return {

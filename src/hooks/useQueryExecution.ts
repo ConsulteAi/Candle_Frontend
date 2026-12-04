@@ -15,6 +15,12 @@ import type {
 } from '@/types/query';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store/authStore';
+import { buildLoginRedirectPath, clearClientSession } from '@/lib/auth/client';
+
+async function redirectToLogin() {
+  await clearClientSession();
+  window.location.replace(buildLoginRedirectPath(window.location.pathname, 'sessao-expirada'));
+}
 
 export function useQueryExecution() {
   const [isLoading, setIsLoading] = useState(false);
@@ -37,6 +43,12 @@ export function useQueryExecution() {
 
       if (!result.success || !result.data) {
         const errorMsg = result.error || 'Erro ao executar consulta';
+        if (result.sessionExpired) {
+          // Sem setError: o form mapeia qualquer erro desconhecido para "problema técnico".
+          toast.error(errorMsg);
+          await redirectToLogin();
+          return null;
+        }
         setError(errorMsg);
         return null;
       }
@@ -67,6 +79,7 @@ export function useQueryExecution() {
 
       if (!result.success || !result.data) {
         toast.error(result.error || 'Erro ao buscar histórico');
+        if (result.sessionExpired) await redirectToLogin();
         return null;
       }
 
@@ -85,6 +98,7 @@ export function useQueryExecution() {
 
       if (!result.success || !result.data) {
         toast.error(result.error || 'Erro ao buscar consulta');
+        if (result.sessionExpired) await redirectToLogin();
         return null;
       }
 

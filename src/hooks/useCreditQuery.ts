@@ -15,6 +15,7 @@ import {
 } from '@/actions/query.actions';
 import type { CreateQueryRequest, CreateQueryResponse } from '@/types/credit';
 import { toast } from 'sonner';
+import { buildLoginRedirectPath, clearClientSession } from '@/lib/auth/client';
 
 export function useCreditQuery() {
   const [isLoading, setIsLoading] = useState(false);
@@ -37,6 +38,11 @@ export function useCreditQuery() {
       }
 
       toast.error(result.error || 'Erro ao realizar consulta');
+
+      if (result.sessionExpired) {
+        await clearClientSession();
+        window.location.replace(buildLoginRedirectPath(window.location.pathname, 'sessao-expirada'));
+      }
       return { success: false, error: result.error };
     } catch (error) {
       toast.error('Erro inesperado ao realizar consulta');
@@ -64,6 +70,11 @@ export function useCreditQuery() {
       }
 
       toast.error(result.error || 'Erro ao realizar consulta');
+
+      if (result.sessionExpired) {
+        await clearClientSession();
+        window.location.replace(buildLoginRedirectPath(window.location.pathname, 'sessao-expirada'));
+      }
       return { success: false, error: result.error };
     } catch (error) {
       toast.error('Erro inesperado ao realizar consulta');
@@ -91,6 +102,11 @@ export function useCreditQuery() {
       }
 
       toast.error(result.error || 'Erro ao realizar consulta');
+
+      if (result.sessionExpired) {
+        await clearClientSession();
+        window.location.replace(buildLoginRedirectPath(window.location.pathname, 'sessao-expirada'));
+      }
       return { success: false, error: result.error };
     } catch (error) {
       toast.error('Erro inesperado ao realizar consulta');
@@ -118,6 +134,11 @@ export function useCreditQuery() {
       }
 
       toast.error(result.error || 'Erro ao realizar consulta');
+
+      if (result.sessionExpired) {
+        await clearClientSession();
+        window.location.replace(buildLoginRedirectPath(window.location.pathname, 'sessao-expirada'));
+      }
       return { success: false, error: result.error };
     } catch (error) {
       toast.error('Erro inesperado ao realizar consulta');

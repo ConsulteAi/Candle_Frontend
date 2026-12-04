@@ -21,38 +21,56 @@ const isRefreshRequest = (url?: string) => {
   return url.includes("/auth/refresh");
 };
 
+// Rotas com limite de tentativas por usuário: o 429 vai direto para a action, pois cada
+// retry silencioso gasta mais uma tentativa do usuário e atrasa o aviso.
+const NO_429_RETRY_PATHS = [
+  "/auth/refresh",
+  "/auth/login",
+  "/auth/register",
+  "/auth/reset-password",
+  "/users/me/password",
+];
+
+const skips429Retry = (url?: string) =>
+  !!url && NO_429_RETRY_PATHS.some((path) => url.includes(path));
+
 const generateCsrfToken = () => crypto.randomUUID().replace(/-/g, "");
 
 // ---------------------------------------------------------------------------
-// Refresh-token mutex
+// Refresh coalescing, keyed by refresh token
 //
-// Multiple concurrent Server Actions (e.g. Promise.all) can all receive 401
-// at the same time. Without coordination, every one of them would attempt a
-// token refresh — burning the single-use refresh token and logging the user
-// out.  The mutex ensures only the FIRST request actually refreshes; the rest
-// queue up and receive the new access token once refresh is done.
+// Multiple concurrent Server Actions of the SAME session (e.g. Promise.all) can
+// all receive 401 at once. Refresh tokens are single-use, so they must share one
+// /auth/refresh call. The module is shared by every user served by this Node
+// instance, so the key is the refresh token itself: a request only ever awaits a
+// refresh started from its own refresh token and never receives credentials
+// produced from someone else's.
 // ---------------------------------------------------------------------------
 
-let isRefreshing = false;
-let pendingQueue: Array<{
-  resolve: (token: string) => void;
-  reject: (err: unknown) => void;
-}> = [];
+type RefreshResult = { accessToken: string; refreshToken: string };
 
-function enqueueRefreshWaiter(): Promise<string> {
-  return new Promise((resolve, reject) => {
-    pendingQueue.push({ resolve, reject });
-  });
-}
+const inflightRefreshes = new Map<string, Promise<RefreshResult>>();
 
-function drainQueue(newAccessToken: string) {
-  pendingQueue.forEach(({ resolve }) => resolve(newAccessToken));
-  pendingQueue = [];
-}
+function refreshOnce(refreshToken: string): Promise<RefreshResult> {
+  const existing = inflightRefreshes.get(refreshToken);
+  if (existing) return existing;
 
-function rejectQueue(err: unknown) {
-  pendingQueue.forEach(({ reject }) => reject(err));
-  pendingQueue = [];
+  const promise = (async () => {
+    try {
+      const response = await serverAxios.post<RefreshResult>("/auth/refresh", {
+        refreshToken,
+      });
+      if (!response.data?.accessToken) {
+        throw new Error("Refresh failed: No access token returned");
+      }
+      return response.data;
+    } finally {
+      inflightRefreshes.delete(refreshToken);
+    }
+  })();
+
+  inflightRefreshes.set(refreshToken, promise);
+  return promise;
 }
 
 // Request Interceptor: Add Access Token from Cookies & User-Agent & Tenant Domain
@@ -103,7 +121,7 @@ serverAxios.interceptors.response.use(
     const originalRequest = error.config as any;
 
     // Handle 429 Too Many Requests with exponential backoff retry
-    if (error.response?.status === 429) {
+    if (error.response?.status === 429 && !skips429Retry(originalRequest?.url)) {
       const maxRetries = 3;
       originalRequest._429RetryCount = originalRequest._429RetryCount || 0;
 
@@ -131,22 +149,6 @@ serverAxios.interceptors.response.use(
     ) {
       originalRequest._retry = true;
 
-      // If another request is already refreshing, queue this one and wait
-      if (isRefreshing) {
-        try {
-          const newToken = await enqueueRefreshWaiter();
-          if (originalRequest.headers) {
-            originalRequest.headers.Authorization = `Bearer ${newToken}`;
-          }
-          return serverAxios(originalRequest);
-        } catch (queueErr) {
-          return Promise.reject(queueErr);
-        }
-      }
-
-      // This request is the one that will perform the refresh
-      isRefreshing = true;
-
       try {
         const cookieStore = await cookies();
         const refreshToken = cookieStore.get("refreshToken")?.value;
@@ -158,24 +160,11 @@ serverAxios.interceptors.response.use(
           } catch (e) {
             // Ignore cookie errors inside Server Components
           }
-          rejectQueue(error);
           return Promise.reject(error);
         }
 
-        const refreshResponse = await serverAxios.post<{
-          accessToken: string;
-          refreshToken: string;
-        }>(
-          "/auth/refresh",
-          { refreshToken },
-        );
-
         const { accessToken: newAccessToken, refreshToken: newRefreshToken } =
-          refreshResponse.data;
-
-        if (!newAccessToken) {
-          throw new Error("Refresh failed: No access token returned");
-        }
+          await refreshOnce(refreshToken);
 
         // Update cookies
         const isProduction = process.env.NODE_ENV === "production";
@@ -212,24 +201,19 @@ serverAxios.interceptors.response.use(
           // Ignore cookie errors — the retry below will succeed via header
         }
 
-        // Wake up all queued requests with the new token
-        drainQueue(newAccessToken);
-
         // Retry the original request that triggered the refresh
         if (originalRequest.headers) {
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         }
         return serverAxios(originalRequest);
       } catch (refreshError) {
-        // Do NOT delete cookies here. In a serverless environment, each
+        // Failure is scoped to this refresh token: only requests that awaited
+        // the same refresh see this error. Do NOT delete cookies here. In a serverless environment, each
         // invocation sees only its own request-snapshot of cookies — so the
         // "compare before deleting" guard is always true and would erase valid
         // tokens that a concurrent winning invocation just wrote. Clearing the
         // session is the client's responsibility once it receives the error.
-        rejectQueue(refreshError);
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 

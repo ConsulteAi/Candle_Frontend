@@ -14,14 +14,21 @@ function normalizePathname(pathname?: string): string {
   return pathname;
 }
 
-export function buildLoginRedirectPath(pathname?: string): string {
-  const normalizedPathname = normalizePathname(pathname);
+export type LoginReason = 'sessao-expirada';
 
-  if (isAuthRoute(normalizedPathname) || isPublicRoute(normalizedPathname)) {
-    return '/login';
+export function buildLoginRedirectPath(pathname?: string, reason?: LoginReason): string {
+  const normalizedPathname = normalizePathname(pathname);
+  const params = new URLSearchParams();
+
+  if (!isAuthRoute(normalizedPathname) && !isPublicRoute(normalizedPathname)) {
+    params.set('redirect', normalizedPathname);
+  }
+  if (reason) {
+    params.set('motivo', reason);
   }
 
-  return `/login?redirect=${encodeURIComponent(normalizedPathname)}`;
+  const query = params.toString();
+  return query ? `/login?${query}` : '/login';
 }
 
 // Clears local auth state (cookies + Zustand) WITHOUT revoking the backend session.

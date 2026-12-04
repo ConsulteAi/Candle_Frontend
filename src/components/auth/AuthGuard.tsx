@@ -56,6 +56,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         login({ user: result.data });
       } else {
         if (active) {
+          // Store já desautenticado (logout ou primeira visita): sem aviso de sessão expirada.
           router.replace(buildLoginRedirectPath(pathname || '/'));
         }
       }
