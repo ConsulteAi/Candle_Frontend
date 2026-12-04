@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { getBalanceAction } from "@/actions/balance.actions";
+import { buildLoginRedirectPath, clearClientSession } from "@/lib/auth/client";
 
 /** Tempo de vida do cache do saldo: 5 minutos */
 const BALANCE_TTL_MS = 5 * 60 * 1000;
@@ -74,6 +75,10 @@ export function useBalance() {
       const result = await getBalanceAction();
       if (result.success && result.data) {
         updateBalance(result.data.available);
+      } else if (result.sessionExpired) {
+        setBalanceError(result.error ?? null);
+        await clearClientSession();
+        window.location.replace(buildLoginRedirectPath(window.location.pathname));
       } else if (result.error) {
         setBalanceError(result.error);
       }
