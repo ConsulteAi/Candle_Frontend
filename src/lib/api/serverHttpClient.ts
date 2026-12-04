@@ -21,6 +21,19 @@ const isRefreshRequest = (url?: string) => {
   return url.includes("/auth/refresh");
 };
 
+// Rotas com limite de tentativas por usuário: o 429 vai direto para a action, pois cada
+// retry silencioso gasta mais uma tentativa do usuário e atrasa o aviso.
+const NO_429_RETRY_PATHS = [
+  "/auth/refresh",
+  "/auth/login",
+  "/auth/register",
+  "/auth/reset-password",
+  "/users/me/password",
+];
+
+const skips429Retry = (url?: string) =>
+  !!url && NO_429_RETRY_PATHS.some((path) => url.includes(path));
+
 const generateCsrfToken = () => crypto.randomUUID().replace(/-/g, "");
 
 // ---------------------------------------------------------------------------
@@ -108,7 +121,7 @@ serverAxios.interceptors.response.use(
     const originalRequest = error.config as any;
 
     // Handle 429 Too Many Requests with exponential backoff retry
-    if (error.response?.status === 429 && !isRefreshRequest(originalRequest?.url)) {
+    if (error.response?.status === 429 && !skips429Retry(originalRequest?.url)) {
       const maxRetries = 3;
       originalRequest._429RetryCount = originalRequest._429RetryCount || 0;
 

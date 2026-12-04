@@ -38,6 +38,37 @@ export interface ActionState<T = unknown> {
   error?: string;
   fieldErrors?: Record<string, string[]>;
   sessionExpired?: boolean;
+  /** Preenchido quando o backend bloqueou por excesso de tentativas (HTTP 429). */
+  retryAfterSeconds?: number;
+}
+
+const DEFAULT_RETRY_AFTER_SECONDS = 60;
+
+function formatWait(seconds: number): string {
+  if (seconds < 60) {
+    return seconds === 1 ? '1 segundo' : `${seconds} segundos`;
+  }
+  const minutes = Math.ceil(seconds / 60);
+  return minutes === 1 ? '1 minuto' : `${minutes} minutos`;
+}
+
+/**
+ * Mapeia o 429 do throttler do backend para uma mensagem em português.
+ * Retorna undefined quando o erro não é 429. `subject` completa "Muitas tentativas de ...".
+ */
+function tooManyAttempts(
+  error: { response?: { status?: number; headers?: Record<string, unknown> } },
+  subject: string,
+): { success: false; error: string; retryAfterSeconds: number } | undefined {
+  if (error?.response?.status !== 429) return undefined;
+  const header = Number(error.response?.headers?.['retry-after']);
+  const retryAfterSeconds =
+    Number.isFinite(header) && header > 0 ? Math.ceil(header) : DEFAULT_RETRY_AFTER_SECONDS;
+  return {
+    success: false,
+    error: `Muitas tentativas de ${subject}. Aguarde ${formatWait(retryAfterSeconds)} e tente novamente.`,
+    retryAfterSeconds,
+  };
 }
 
 /**
@@ -101,6 +132,8 @@ export async function loginAction(
       },
     };
   } catch (error: any) {
+    const blocked = tooManyAttempts(error, 'entrar com este email');
+    if (blocked) return blocked;
 
     // Erros de validação do backend
     if (error.response?.status === 400 && error.response?.data?.errors) {
@@ -185,6 +218,9 @@ export async function registerAction(
       },
     };
   } catch (error: any) {
+    const blocked = tooManyAttempts(error, 'cadastro com este email');
+    if (blocked) return blocked;
+
     // Erros de validação do backend
     if (error.response?.status === 400 && error.response?.data?.errors) {
       return {
@@ -291,6 +327,9 @@ export async function changePasswordAction(
       success: true,
     };
   } catch (error: any) {
+    const blocked = tooManyAttempts(error, 'alterar a senha');
+    if (blocked) return blocked;
+
     if (error.response?.status === 401) {
       return {
         success: false,
@@ -344,6 +383,9 @@ export async function resetPasswordAction(
     await AuthService.resetPassword(token, newPassword, confirmPassword);
     return { success: true };
   } catch (error: any) {
+    const blocked = tooManyAttempts(error, 'redefinir a senha');
+    if (blocked) return blocked;
+
     const msg = error.response?.data?.message;
     return {
       success: false,
