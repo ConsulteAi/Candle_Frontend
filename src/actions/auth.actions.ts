@@ -37,6 +37,7 @@ export interface ActionState<T = unknown> {
   data?: T;
   error?: string;
   fieldErrors?: Record<string, string[]>;
+  sessionExpired?: boolean;
 }
 
 /**
@@ -221,6 +222,8 @@ export async function getMeAction(): Promise<ActionState<User>> {
   } catch (error: any) {
     return {
       success: false,
+      // 401 aqui significa que o refresh também falhou: a sessão acabou.
+      sessionExpired: error.response?.status === 401,
       error: 'Erro ao buscar dados do usuário',
     };
   }

@@ -43,7 +43,8 @@ export default function LoginPage() {
     let active = true;
     (async () => {
       const result = await getMeAction().catch(() => null);
-      if (!active || result?.success) return;
+      // Só 401 é sessão acabada; rede, 5xx ou 429 não justificam o aviso nem o logout.
+      if (!active || !result?.sessionExpired) return;
       setSessionExpired(true);
       useAuthStore.getState().logout();
     })();
