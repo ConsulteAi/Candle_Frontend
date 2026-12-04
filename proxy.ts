@@ -63,8 +63,14 @@ export async function proxy(request: NextRequest) {
   const refreshToken = request.cookies.get("refreshToken")?.value;
   const isAuthenticated = !!accessToken || !!refreshToken;
 
+  // Server Actions chegam como POST na rota atual com o header `Next-Action`.
+  // Um 307 aqui faz o fetch da action seguir o redirect e a UI nunca recebe o
+  // `sessionExpired`. Toda action autoriza no backend (Bearer dos cookies), então
+  // sem cookies ela volta 401 e o hook trata (toast + redirect para o login).
+  const isServerAction = request.headers.has("next-action");
+
   // Se tentar acessar protected route sem estar logado
-  if (!publicRoute && !isAuthenticated) {
+  if (!publicRoute && !isAuthenticated && !isServerAction) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);
     return withCsrfCookie(request, NextResponse.redirect(loginUrl));

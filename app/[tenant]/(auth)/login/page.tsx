@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
@@ -9,6 +9,8 @@ import { motion } from 'framer-motion';
 import { ShieldCheck, Lock, Loader2, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 
 import { useAuth } from '@/hooks/useAuth';
+import { useAuthStore } from '@/store/authStore';
+import { getMeAction } from '@/actions/auth.actions';
 import { loginSchema } from '@/validators/auth.schemas';
 import type { LoginDTO } from '@/types';
 import { Input } from '@/components/ui/input';
@@ -28,6 +30,27 @@ export default function LoginPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const passwordResetSuccess = searchParams.get('message') === 'senha-alterada';
+  const [sessionExpired, setSessionExpired] = useState(
+    searchParams.get('motivo') === 'sessao-expirada',
+  );
+
+  // Volta após o proxy mandar para o login sem cookies: o redirect não carrega motivo,
+  // mas o store persistido ainda diz "autenticado". Confirma no backend antes de avisar
+  // (quem tem sessão válida e abre /login não deve ver o aviso) e limpa o store para
+  // o aviso aparecer uma única vez.
+  useEffect(() => {
+    if (!useAuthStore.getState().isAuthenticated) return;
+    let active = true;
+    (async () => {
+      const result = await getMeAction().catch(() => null);
+      if (!active || result?.success) return;
+      setSessionExpired(true);
+      useAuthStore.getState().logout();
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const {
     register,
@@ -142,6 +165,19 @@ export default function LoginPage() {
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                     <AlertDescription className="text-emerald-800 ml-2 font-medium">
                       Senha redefinida com sucesso. Faça login com sua nova senha.
+                    </AlertDescription>
+                  </Alert>
+                </motion.div>
+              )}
+              {sessionExpired && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                >
+                  <Alert className="bg-amber-50 text-amber-900 border-amber-200" data-testid="session-expired-notice">
+                    <AlertCircle className="h-4 w-4 text-amber-600" />
+                    <AlertDescription className="text-amber-800 ml-2 font-medium">
+                      Sua sessão expirou. Entre novamente para continuar.
                     </AlertDescription>
                   </Alert>
                 </motion.div>

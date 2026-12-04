@@ -56,7 +56,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         login({ user: result.data });
       } else {
         if (active) {
-          router.replace(buildLoginRedirectPath(pathname || '/'));
+          router.replace(buildLoginRedirectPath(pathname || '/', 'sessao-expirada'));
         }
       }
       if (active) {

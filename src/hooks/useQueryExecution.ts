@@ -19,7 +19,7 @@ import { buildLoginRedirectPath, clearClientSession } from '@/lib/auth/client';
 
 async function redirectToLogin() {
   await clearClientSession();
-  window.location.replace(buildLoginRedirectPath(window.location.pathname));
+  window.location.replace(buildLoginRedirectPath(window.location.pathname, 'sessao-expirada'));
 }
 
 export function useQueryExecution() {
@@ -43,11 +43,13 @@ export function useQueryExecution() {
 
       if (!result.success || !result.data) {
         const errorMsg = result.error || 'Erro ao executar consulta';
-        setError(errorMsg);
         if (result.sessionExpired) {
+          // Sem setError: o form mapeia qualquer erro desconhecido para "problema técnico".
           toast.error(errorMsg);
           await redirectToLogin();
+          return null;
         }
+        setError(errorMsg);
         return null;
       }
 

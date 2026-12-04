@@ -61,7 +61,7 @@ export function usePayment() {
 
       if (result.sessionExpired) {
         await clearClientSession();
-        window.location.replace(buildLoginRedirectPath(window.location.pathname));
+        window.location.replace(buildLoginRedirectPath(window.location.pathname, 'sessao-expirada'));
       }
 
       return { success: false, error: result.error };

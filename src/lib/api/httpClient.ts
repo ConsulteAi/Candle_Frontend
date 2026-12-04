@@ -87,7 +87,7 @@ httpClient.interceptors.response.use(
 
       await clearClientSession();
       if (typeof window !== 'undefined') {
-        window.location.replace(buildLoginRedirectPath(window.location.pathname));
+        window.location.replace(buildLoginRedirectPath(window.location.pathname, 'sessao-expirada'));
       }
     }
 

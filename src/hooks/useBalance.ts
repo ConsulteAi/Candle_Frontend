@@ -81,7 +81,7 @@ export function useBalance() {
         await clearClientSession();
         // O Header busca saldo também em páginas públicas (docs, termos): ali só limpa a sessão.
         if (!isPublicRoute(window.location.pathname)) {
-          window.location.replace(buildLoginRedirectPath(window.location.pathname));
+          window.location.replace(buildLoginRedirectPath(window.location.pathname, 'sessao-expirada'));
         }
       } else if (result.error) {
         setBalanceError(result.error);
