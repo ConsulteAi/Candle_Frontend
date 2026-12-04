@@ -501,36 +501,6 @@ const sharedBlocks: Record<string, BlockDoc> = {
       { name: 'debts', type: 'Array<{ registrationNumber, value, extractionDate }>', description: 'Pendencias da natureza: numero de inscricao, valor e data de extracao da informacao.' },
     ],
   },
-  completaPlusComponent: {
-    name: 'completaPlus',
-    description: 'Resultado da Completa Plus + Base 3 + Acoes 24H, no mesmo formato da consulta avulsa. Ausente quando completaPlusUnavailable for true.',
-    fields: [
-      { name: 'available', type: 'boolean', description: 'true quando esta parte da consulta foi concluida.' },
-      { name: 'protocol', type: 'string', description: 'Protocolo desta parte da consulta.' },
-      { name: 'person', type: 'object | undefined', description: 'Dados cadastrais da pessoa fisica (consulta por CPF).' },
-      { name: 'company', type: 'object | undefined', description: 'Dados cadastrais da empresa (consulta por CNPJ).' },
-      { name: 'score', type: 'object', description: 'Score de credito com valor e faixa.' },
-      { name: 'alerts[]', type: 'array', description: 'Alertas e restricoes informados pela fonte.' },
-      { name: 'debts[]', type: 'array', description: 'Pendencias financeiras.' },
-      { name: 'protests[]', type: 'array', description: 'Protestos.' },
-      { name: 'badChecks[]', type: 'array', description: 'Cheques sem fundos.' },
-      { name: 'queries[]', type: 'array', description: 'Historico de consultas ao documento.' },
-      { name: 'legalActions[]', type: 'array', description: 'Acoes judiciais.' },
-      { name: 'totalDebts', type: 'number', description: 'Total de pendencias financeiras.' },
-      { name: 'totalQueries', type: 'number', description: 'Total de consultas ao documento.' },
-      { name: 'totalLegalActions', type: 'number', description: 'Total de acoes judiciais.' },
-    ],
-  },
-  cadinRealtimeComponent: {
-    name: 'cadinRealtime',
-    description: 'Resultado do CADIN Realtime, no mesmo formato da consulta avulsa. Ausente quando cadinRealtimeUnavailable for true.',
-    fields: [
-      { name: 'available', type: 'boolean', description: 'true quando esta parte da consulta foi concluida.' },
-      { name: 'protocol', type: 'string', description: 'Protocolo desta parte da consulta.' },
-      { name: 'summary', type: 'object', description: 'Resumo do documento no CADIN: nome, cidade/UF, hasDebt, totalDebts, totalValue e totalFgts.' },
-      { name: 'natures[]', type: 'array', description: 'Pendencias agrupadas por natureza, com os debitos de cada grupo.' },
-    ],
-  },
   ehmLocation: {
     name: 'location',
     description: 'Bloco de localizacao da consulta.',
@@ -906,13 +876,6 @@ const scrRoot: FieldDoc[] = [
   { name: 'totalRestrictiveValue', type: 'number', description: 'Soma de valores restritivos.' },
 ];
 
-const completaPlusCadinScrRoot: FieldDoc[] = [
-  ...scrRoot,
-  { name: 'completaPlusUnavailable', type: 'boolean | undefined', description: 'true quando a Completa Plus nao pode ser concluida. Neste caso o campo completaPlus nao vem na resposta.' },
-  { name: 'cadinRealtimeUnavailable', type: 'boolean | undefined', description: 'true quando o CADIN Realtime nao pode ser concluido. Neste caso o campo cadinRealtime nao vem na resposta.' },
-  { name: 'isPartial', type: 'boolean | undefined', description: 'true quando a Completa Plus falhou e a consulta foi entregue sem ela.' },
-];
-
 function getBlocks(keys: string[]): BlockDoc[] {
   return keys.map((key) => sharedBlocks[key]);
 }
@@ -1018,9 +981,13 @@ const queryTypeDocs: QueryTypeDoc[] = [
     { name: 'totalQueries', type: 'number', description: 'Total de consultas comerciais recentes ao documento.' },
     { name: 'totalLegalActions', type: 'number', description: 'Total de acoes judiciais.' },
   ], blocks: getBlocks(['person', 'company', 'score', 'alerts', 'debts', 'protests', 'badChecks', 'queries', 'legalActions']) },
+  { code: 'COMPLETA_PLUS_BVS_ACOES', title: 'Completa Plus + Base 3 + Acoes 24H', input: 'CPF/CNPJ', summary: 'Consulta completa com Base 3 e Acoes 24H para CPF ou CNPJ no mesmo codigo: dados cadastrais, score, alertas, pendencias, protestos, cheques sem fundos, historico de consultas e acoes judiciais. O retorno traz person para CPF ou company para CNPJ.', rootFields: [
+    ...commonRoot,
+    { name: 'totalQueries', type: 'number', description: 'Total de consultas comerciais recentes ao documento.' },
+    { name: 'totalLegalActions', type: 'number', description: 'Total de acoes judiciais.' },
+  ], blocks: getBlocks(['person', 'company', 'score', 'alerts', 'debts', 'protests', 'badChecks', 'queries', 'legalActions']) },
   { code: 'DADOS_CPF', title: 'Dados CPF', input: 'CPF', summary: 'Consulta cadastral completa de pessoa fisica: dados pessoais, scores, classe social, parentes, participacoes societarias, enderecos, telefones, emails, PIS e IRPF.', rootFields: [], blocks: getBlocks(['dadosCpfPerson', 'dadosCpfScores', 'dadosCpfSocialClass', 'dadosCpfRelatives', 'dadosCpfCompanyParticipations', 'dadosAddresses', 'dadosCpfPhones', 'dadosCpfEmails', 'dadosCpfPis', 'dadosCpfIrpf']) },
   { code: 'DADOS_CNPJ', title: 'Dados CNPJ', input: 'CNPJ', summary: 'Consulta cadastral completa de pessoa juridica: dados da empresa, enderecos, telefones, emails, Simples Nacional e quadro societario.', rootFields: [], blocks: getBlocks(['dadosCnpjCompany', 'dadosAddresses', 'dadosCnpjPhones', 'emails', 'dadosCnpjSimplesNacional', 'dadosCnpjPartners']) },
-  { code: 'COMPLETA_PLUS_BVS_ACOES_CADIN_SCR', title: 'Completa Plus + Base 3 + Acoes 24H + CADIN + SCR Bacen', input: 'CPF/CNPJ', summary: 'Tres consultas em uma unica chamada para um CPF ou CNPJ: Completa Plus + Base 3 + Acoes 24H, CADIN Realtime e SCR Bacen com score e operacoes. A resposta traz o SCR Bacen na raiz e as demais consultas em completaPlus e cadinRealtime. Se uma das partes nao puder ser concluida, a resposta indica a indisponibilidade no campo correspondente; se o SCR Bacen falhar, a consulta falha e o valor e estornado automaticamente.', rootFields: completaPlusCadinScrRoot, blocks: getBlocks(['scrScore', 'creditSummary', 'operations', 'completaPlusComponent', 'cadinRealtimeComponent']) },
   { code: 'SCR_BACEN_PREMIUM_SCORE', title: 'SCR Bacen Premium Score', input: 'CPF/CNPJ', summary: 'Consulta SCR padrao com score e operacoes.', rootFields: scrRoot, blocks: getBlocks(['scrScore', 'creditSummary', 'operations']) },
   { code: 'SCR_PF', title: 'SCR PF', input: 'CPF', summary: 'Posicao consolidada SCR BACEN para CPF.', rootFields: [], blocks: getBlocks(['ehmScrResumo', 'ehmScrConsolidado', 'ehmScrOperations', 'ehmScrScore']) },
   { code: 'SCR_PJ', title: 'SCR PJ', input: 'CNPJ', summary: 'Posicao consolidada SCR BACEN para CNPJ.', rootFields: [], blocks: getBlocks(['ehmScrResumo', 'ehmScrConsolidado', 'ehmScrOperations', 'ehmScrScore']) },

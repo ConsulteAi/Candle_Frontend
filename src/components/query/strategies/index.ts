@@ -5,6 +5,7 @@ import { LocalizaStrategy } from './LocalizaStrategy';
 import { DefaultStrategy } from './DefaultStrategy';
 import { CompletaPlusCpfStrategy } from './CompletaPlusCpfStrategy';
 import { CompletaPlusCnpjStrategy } from './CompletaPlusCnpjStrategy';
+import { CompletaPlusStrategy } from './CompletaPlusStrategy';
 import { CompletaPlusScoreStrategy } from './CompletaPlusScoreStrategy';
 import { BoaVistaAcertaCpfStrategy } from './BoaVistaAcertaCpfStrategy';
 import { BvsBasicaPfStrategy } from './BvsBasicaPfStrategy';
@@ -27,7 +28,6 @@ import { RaioXCreditoRatingScrStrategy } from './RaioXCreditoRatingScrStrategy';
 import { ProtestoNacionalPlusStrategy } from './ProtestoNacionalPlusStrategy';
 import { CadinStrategy } from './CadinStrategy';
 import { CadinRealtimeStrategy } from './CadinRealtimeStrategy';
-import { CompletaPlusCadinScrStrategy } from './CompletaPlusCadinScrStrategy';
 import { ProtestoDetalhadoSpStrategy } from './ProtestoDetalhadoSpStrategy';
 import { CommercialAnalysisPfStrategy } from './CommercialAnalysisPfStrategy';
 import { CommercialAnalysisPjStrategy } from './CommercialAnalysisPjStrategy';
@@ -47,6 +47,7 @@ export const STRATEGIES: Record<string, React.ComponentType<QueryStrategyProps>>
   'SCR_BACEN_PREMIUM_SCORE': ScrBacenStrategy,
   'CREDIT_PREMIUM': CreditPremiumStrategy,
   'LOCALIZA_CPF_CNPJ': LocalizaStrategy,
+  'COMPLETA_PLUS_BVS_ACOES': CompletaPlusStrategy,
   'COMPLETA_PLUS_BVS_ACOES_CPF': CompletaPlusCpfStrategy,
   'COMPLETA_PLUS_BVS_ACOES_CNPJ': CompletaPlusCnpjStrategy,
   'COMPLETA_PLUS_SCORE': CompletaPlusScoreStrategy,
@@ -95,7 +96,6 @@ export const STRATEGIES: Record<string, React.ComponentType<QueryStrategyProps>>
   'RAIO_X_PRO_PJ': RaioXProStrategy,
   'RAIO_X_BACEN_PLUS_PF': RaioXBacenPlusStrategy,
   'RAIO_X_BACEN_PLUS_PJ': RaioXBacenPlusStrategy,
-  'COMPLETA_PLUS_BVS_ACOES_CADIN_SCR': CompletaPlusCadinScrStrategy,
   'DADOS_CPF': DadosCpfStrategy,
   'DADOS_CNPJ': DadosCnpjStrategy,
 };
@@ -111,6 +111,7 @@ export * from './CreditPremiumStrategy';
 export * from './LocalizaStrategy';
 export * from './CompletaPlusCpfStrategy';
 export * from './CompletaPlusCnpjStrategy';
+export * from './CompletaPlusStrategy';
 export * from './CompletaPlusScoreStrategy';
 export * from './BoaVistaAcertaCpfStrategy';
 export * from './BvsBasicaPfStrategy';
@@ -133,7 +134,6 @@ export * from './RaioXCreditoRatingScrStrategy';
 export * from './ProtestoNacionalPlusStrategy';
 export * from './CadinStrategy';
 export * from './CadinRealtimeStrategy';
-export * from './CompletaPlusCadinScrStrategy';
 export * from './ProtestoDetalhadoSpStrategy';
 export * from './CommercialAnalysisPfStrategy';
 export * from './CommercialAnalysisPjStrategy';
