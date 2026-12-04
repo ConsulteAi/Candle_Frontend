@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { getBalanceAction } from "@/actions/balance.actions";
 import { buildLoginRedirectPath, clearClientSession } from "@/lib/auth/client";
+import { isPublicRoute } from "@/lib/auth/routes";
 
 /** Tempo de vida do cache do saldo: 5 minutos */
 const BALANCE_TTL_MS = 5 * 60 * 1000;
@@ -78,7 +79,10 @@ export function useBalance() {
       } else if (result.sessionExpired) {
         setBalanceError(result.error ?? null);
         await clearClientSession();
-        window.location.replace(buildLoginRedirectPath(window.location.pathname));
+        // O Header busca saldo também em páginas públicas (docs, termos): ali só limpa a sessão.
+        if (!isPublicRoute(window.location.pathname)) {
+          window.location.replace(buildLoginRedirectPath(window.location.pathname));
+        }
       } else if (result.error) {
         setBalanceError(result.error);
       }
